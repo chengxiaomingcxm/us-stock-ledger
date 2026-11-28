@@ -288,3 +288,12 @@ open ios/App/App.xcodeproj   # 然后在模拟器或自己的真机上运行
 [MIT](LICENSE) © 2026 chengxiaomingcxm
 
 MIT 许可适用于本应用源码，不授予第三方行情数据的再分发权；请遵守对应数据供应商的许可与账户条款。
+
+---
+
+## 定制开发与联系
+
+承接原生 iOS（SwiftUI）应用、本地隐私优先工具及定制化 PDF/CSV 账单解析开发，欢迎联系：
+
+- **邮箱**：[blackcctv@icloud.com](mailto:blackcctv@icloud.com)
+- **Telegram**：[@XiaoMing_Cheng](https://t.me/XiaoMing_Cheng)

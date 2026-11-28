@@ -288,3 +288,12 @@ Prices come from third-party providers and can be wrong, delayed or missing; alw
 [MIT](LICENSE) © 2026 chengxiaomingcxm
 
 The MIT license covers this application's source code. It does not grant rights to redistribute third-party market data; follow the relevant provider's license and account terms.
+
+---
+
+## Contact / Custom Development
+
+Need a native iOS (SwiftUI) app, local-first financial tool, or custom PDF/CSV statement parser? Feel free to reach out:
+
+- **Email**: [blackcctv@icloud.com](mailto:blackcctv@icloud.com)
+- **Telegram**: [@XiaoMing_Cheng](https://t.me/XiaoMing_Cheng)
