@@ -267,5 +267,4 @@ The MIT license covers this application's source code. It does not grant rights 
 
 Need a native iOS (SwiftUI) app, local-first financial tool, or custom PDF/CSV statement parser? Feel free to reach out:
 
-- **Email**: [blackcctv@icloud.com](mailto:blackcctv@icloud.com)
-- **Telegram**: [@XiaoMing_Cheng](https://t.me/XiaoMing_Cheng)
+- **Upwork**: [Hire me on Upwork](https://www.upwork.com/freelancers/~01e79ad52fe73d607e)
