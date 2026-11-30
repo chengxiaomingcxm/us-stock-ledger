@@ -6,7 +6,6 @@ if [[ "$(uname -s)" != "Darwin" ]]; then
 fi
 cd "$(dirname "$0")/.."
 xcodebuild -version
-xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App
 xcodebuild -project ios/App/App.xcodeproj -scheme App \
   -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
   -derivedDataPath build/DerivedData \
@@ -18,7 +17,6 @@ test -f "$APP_PATH/App"
 file "$APP_PATH/App"
 xcrun lipo "$APP_PATH/App" -verify_arch arm64
 /usr/libexec/PlistBuddy -c 'Print :CFBundleSupportedPlatforms:0' "$APP_PATH/Info.plist" | grep -qx 'iPhoneOS'
-test -f "$APP_PATH/public/index.html"
 STAGING="$(mktemp -d "${TMPDIR:-/tmp}/stockledger-ipa.XXXXXX")"
 mkdir -p "$STAGING/Payload"
 ditto "$APP_PATH" "$STAGING/Payload/App.app"

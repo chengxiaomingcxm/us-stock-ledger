@@ -112,65 +112,46 @@ CSV 或 PDF → CsvImport / HSBCStatement → 逐行校验 → 预览 → AppSta
 
 ```text
 ios/App/App/StockLedger/   原生 SwiftUI App（模型 / Engine / Store / 视图 / 导入器）
-ios/App/App.xcodeproj/     Xcode 工程
-src/  tests/               旧网页引擎及其 Vitest 测试（构建 + 回归用）
+ios/App/App.xcodeproj/     纯原生 Xcode 工程（零第三方依赖）
 tests/native/              Swift 测试套件，由 scripts/test-native.sh 编译并运行
-e2e/                       Playwright 端到端用例
-docs/                      架构、开发、案例、截图
+tests/fixtures/            原生测试使用的合成 PDF 与行情 API 夹具
+docs/                      架构、开发、案例、用户指南、截图
 scripts/                   原生测试、模拟器渲染、IPA 构建与校验
-releases/                  各版本发布说明
+releases/                  各版本发布说明与清单
 ```
-
-### 旧网页引擎
-
-`src/` 是最早的 TypeScript/Vite 实现。它仍会被构建、也仍由 Vitest 与 Playwright 覆盖，但**它不是现在的界面** —— 出货的是上面的 SwiftUI App —— 也不往那里加新功能。保留它的理由是：它跑账本数学和导入规则回归最快。
 
 ## 技术栈
 
 | 层 | 技术 |
 | --- | --- |
-| App | Swift 5、SwiftUI、iOS 16+ |
+| App | Swift 5、SwiftUI、UIKit 生命周期、iOS 16+（零第三方依赖） |
 | 存储 | `Documents` 本地 JSON（`ledger-v2.json`）；API Key 存 iOS 钥匙串 |
 | 结单 | PDFKit（汇丰投资结单）与自写 CSV 解析器 |
 | 网络 | `URLSession` 调 Tiingo、Yahoo Finance、Nasdaq、Finnhub 或自定义 HTTPS 接口 |
-| 旧网页引擎 | TypeScript、Vite、Capacitor（仅构建与回归测试） |
-| 测试 | Vitest（149 项 / 14 文件）、Swift 原生套件（452 条固定断言，另有运行时心跳断言）、模拟器渲染、Playwright（26 项） |
-| CI | GitHub Actions：`checks` 跑 `ubuntu-latest`，iOS 构建跑 `macos-26` |
-| 工具链 | Node 24、pnpm 11、Xcode / `swiftc`、Playwright |
+| 测试 | Swift 原生套件（452 条固定断言，另有运行时心跳断言）、iOS 模拟器界面与日历渲染检查 |
+| CI | GitHub Actions：`checks` 跑 `ubuntu-latest`，原生测试、模拟器渲染与未签名 IPA 构建跑 `macos-26` |
+| 工具链 | Xcode / `swiftc`、Python 3（IPA 与发布清单校验） |
 
 ## 测试
 
-三套 —— 两套跳平台，原生那套需要 macOS：
+原生测试套件与模拟器渲染在 macOS 上运行（并在 GitHub Actions `macos-26` 上自动执行）：
 
 ```sh
-pnpm test                                # Vitest —— 149 项
 bash scripts/test-native.sh              # macOS —— Swift 原生套件，452 条固定断言
-pnpm e2e                                 # Playwright —— 26 项
+bash scripts/test-calendar-rendering.sh  # macOS —— 模拟器日历渲染校验
+bash scripts/test-screenshots.sh         # macOS —— 模拟器截图渲染校验
+python3 releases/test_publish_release.py # 跨平台 —— 发布清单校验
 ```
 
 | 套件 | 锁住什么 |
 | --- | --- |
-| Vitest（149 项 / 14 文件） | 账本数学、现金账本、交易区间、今日盈亏、CSV 导入规则、存储与恢复、本地化 |
-| Swift 原生（452 条固定断言） | Swift 引擎对 golden 账本、安全与恢复路径、诊断、示例模式、CSV 导入、错误路径，外加 25,000 收盘价 / 4,000 交易日 / 1,000 笔交易的负载测试 |
+| Swift 原生（452 条固定断言） | Swift 引擎对 golden 账本、安全与恢复路径、诊断、示例模式、CSV / 汇丰结单导入、错误路径，外加 25,000 收盘价 / 4,000 交易日 / 1,000 笔交易的负载测试 |
 | 模拟器渲染 | 日历屏与六张 README 截图必须真的渲染出示例数据；空白或空态截图直接判失败 |
-| Playwright（26 项） | 真实用户路径，含 320 / 402 / 430px 下「无横向溢出」 |
+| 发布与 IPA 校验 | 校验 `Info.plist`、发布清单，以及通过 `scripts/verify-ipa.py` 校验未签名 ARM64 IPA 结构 |
 
-推 `main` / `deepseek-dev` / `portfolio/**`，以及**任何 PR**，都会在 GitHub Actions 上跑同一套检查 —— 全部复用 `package.json` 里已有的 script，没有为 CI 另造新命令：
-
-```sh
-pnpm install --frozen-lockfile
-pnpm test     # vitest run
-pnpm build    # tsc --noEmit && vite build
-pnpm e2e      # playwright test
-```
-
-`.github/workflows/checks.yml` 在 `ubuntu-latest` 上跑上面这条链（约 1 分钟）；`.github/workflows/build-ios.yml` 另外在 `macos-26` 上跑 Swift 原生套件、模拟器日历与截图渲染、并构建未签名 IPA（约 14 分钟）。iOS 只能在 macOS runner 上构建，而且产物是**未签名**的 —— 要装到真机仍需你自己的签名身份。
+`.github/workflows/build-ios.yml` 在 `macos-26` 上跑 Swift 原生套件、模拟器日历与截图渲染、构建未签名 IPA 并验证产物结构；`.github/workflows/checks.yml` 在 `ubuntu-latest` 上跑轻量级配置与清单校验。iOS 只能在 macOS runner 上构建，而且产物是**未签名**的 —— 要装到真机仍需你自己的签名身份。
 
 > 只改 Markdown（`**/*.md`）的提交不会触发这两个工作流，只改 Markdown 的 PR 同理。
-
-### 静态检查
-
-静态检查由 `pnpm build` 中的 **`tsc --noEmit`**（`strict: true`）负责，覆盖 `src/`、`tests/` 与 `capacitor.config.ts`。为保持旧网页工具链精简，本仓库有意不引入 ESLint。
 
 ## 快速开始
 
@@ -186,19 +167,14 @@ IPA 未签名，因为没有付费的 Apple 开发者账号；每个 Release 旁
 
 ### 从源码跑起来
 
+需要安装 Xcode 的 macOS 环境（无需 Node.js、CocoaPods 或任何第三方依赖）：
+
 ```sh
-pnpm install --frozen-lockfile
-
-pnpm test                    # Vitest
-pnpm build                   # tsc --noEmit && vite build —— e2e 之前必须先构建，vite preview 服务的是 dist/
-pnpm e2e                     # Playwright
-bash scripts/test-native.sh  # Swift 原生套件（macOS）
-
-pnpm ios:sync                # 把构建产物同步进 iOS 工程
-open ios/App/App.xcodeproj   # 然后在模拟器或自己的真机上运行
+bash scripts/test-native.sh          # 运行 Swift 原生测试套件
+open ios/App/App.xcodeproj           # 在 Xcode 中打开，直接在模拟器或真机运行
 ```
 
-开发在 `deepseek-dev` 上进行；审核通过后合并到 `main`，正式 IPA 只从 `main` 构建。只能在 macOS 上跑的步骤和发布流程写在 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。
+macOS 构建脚本与发布流程写在 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。
 
 ### 行情数据
 

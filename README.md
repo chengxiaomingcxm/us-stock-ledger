@@ -112,65 +112,46 @@ More detail, including why each decision was made, is in [docs/ARCHITECTURE.md](
 
 ```text
 ios/App/App/StockLedger/   the native SwiftUI app (models, engine, store, views, importers)
-ios/App/App.xcodeproj/     Xcode project
-src/  tests/               the legacy web engine and its Vitest suite (build + regression tests)
+ios/App/App.xcodeproj/     pure native Xcode project (zero third-party dependencies)
 tests/native/              Swift test suites, compiled and run by scripts/test-native.sh
-e2e/                       Playwright end-to-end specs
-docs/                      architecture, development, case study, screenshots
+tests/fixtures/            synthetic PDF and quote API fixtures for native tests
+docs/                      architecture, development, case study, user guides, screenshots
 scripts/                   native tests, simulator renders, IPA build and IPA verification
-releases/                  per-version release notes
+releases/                  per-version release notes and manifests
 ```
-
-### Legacy web layer
-
-`src/` is the original TypeScript/Vite implementation. It is still built and still covered by the Vitest and Playwright suites, but it is **not** the shipping UI — the shipped app is the SwiftUI code above — and no new features are added there. It is kept because it is the fastest place to regression-test the ledger maths and the import rules.
 
 ## Tech Stack
 
 | Layer | Technology |
 | --- | --- |
-| App | Swift 5, SwiftUI, iOS 16+ |
+| App | Swift 5, SwiftUI, UIKit lifecycle, iOS 16+ (zero third-party dependencies) |
 | Storage | Local JSON in `Documents` (`ledger-v2.json`); API keys in the iOS Keychain |
 | Statements | PDFKit (HSBC investment statement) and a custom CSV parser |
 | Networking | `URLSession` against Tiingo, Yahoo Finance, Nasdaq, Finnhub, or a custom HTTPS endpoint |
-| Legacy web engine | TypeScript, Vite, Capacitor (build and regression tests only) |
-| Tests | Vitest (149 cases / 14 files), native Swift suites (452 fixed assertions, plus runtime heartbeat assertions), simulator renders, Playwright (26 cases) |
-| CI | GitHub Actions: `checks` on `ubuntu-latest`, iOS build on `macos-26` |
-| Tooling | Node 24, pnpm 11, Xcode / `swiftc`, Playwright |
+| Tests | Native Swift suites (452 fixed assertions, plus runtime heartbeat assertions), iOS Simulator UI & calendar render checks |
+| CI | GitHub Actions: `checks` on `ubuntu-latest`, native test + simulator render + unsigned IPA build on `macos-26` |
+| Tooling | Xcode / `swiftc`, Python 3 (IPA & release manifest verification) |
 
 ## Testing
 
-Three suites — two cross-platform, the native one macOS-only:
+Native suites and simulator checks run on macOS (and automatically in CI on `macos-26`):
 
 ```sh
-pnpm test                                # Vitest — 149 cases
 bash scripts/test-native.sh              # macOS — native Swift suites, 452 fixed assertions
-pnpm e2e                                 # Playwright — 26 cases
+bash scripts/test-calendar-rendering.sh  # macOS — simulator calendar render verification
+bash scripts/test-screenshots.sh         # macOS — simulator screenshot render verification
+python3 releases/test_publish_release.py # cross-platform — release manifest validation
 ```
 
 | Suite | What it locks down |
 | --- | --- |
-| Vitest (149 cases, 14 files) | Ledger maths, cash ledger, trade ranges, today's P&L, CSV import rules, storage and recovery, localization |
-| Native Swift (452 fixed assertions) | The Swift engine against golden ledgers, safety and recovery paths, diagnostics, Demo Mode, CSV import, error paths — plus a 25,000-close / 4,000-session / 1,000-trade load test |
+| Native Swift (452 fixed assertions) | The Swift engine against golden ledgers, safety and recovery paths, diagnostics, Demo Mode, CSV/HSBC import, error paths — plus a 25,000-close / 4,000-session / 1,000-trade load test |
 | Simulator renders | The calendar screen and all six README screenshots must actually render demo data; a blank or empty-state PNG fails the run |
-| Playwright (26 cases) | Full user journeys against the built app, including "no horizontal overflow" at 320 / 402 / 430 px |
+| Release & IPA checks | Validates `Info.plist`, release manifests, and unsigned ARM64 IPA integrity via `scripts/verify-ipa.py` |
 
-Every push to `main`, `deepseek-dev` or `portfolio/**` — and every pull request — runs the same chain on GitHub Actions, using only scripts that already exist in `package.json`:
-
-```sh
-pnpm install --frozen-lockfile
-pnpm test     # vitest run
-pnpm build    # tsc --noEmit && vite build
-pnpm e2e      # playwright test
-```
-
-`.github/workflows/checks.yml` runs that chain on `ubuntu-latest` (about a minute). `.github/workflows/build-ios.yml` additionally runs the native Swift suites, the simulator calendar and screenshot renders, and builds the unsigned IPA on `macos-26` (about 14 minutes). The iOS app can only be built on macOS runners, and the artifact is **unsigned** — installing it on a device still needs your own signing identity.
+`.github/workflows/build-ios.yml` runs the native Swift suites, simulator calendar and screenshot renders, builds the unsigned IPA on `macos-26`, and verifies the IPA structure. `.github/workflows/checks.yml` runs lightweight manifest and plist checks on `ubuntu-latest`. The iOS app can only be built on macOS runners, and the artifact is **unsigned** — installing it on a device still needs your own signing identity.
 
 > Markdown-only commits (`**/*.md`) trigger neither workflow; the same is true for pull requests that only touch Markdown.
-
-### Static checks
-
-Static checking is handled by `pnpm build`, which runs **`tsc --noEmit`** with `strict: true` across `src/`, `tests/`, and `capacitor.config.ts`. ESLint is intentionally not used in this repository to keep the legacy web toolchain minimal.
 
 ## Getting Started
 
@@ -186,19 +167,14 @@ The IPA is unsigned because it is built without a paid Apple Developer account; 
 
 ### Run it from source
 
+Requires macOS with Xcode installed (no Node.js, CocoaPods, or third-party packages required):
+
 ```sh
-pnpm install --frozen-lockfile
-
-pnpm test                    # Vitest
-pnpm build                   # tsc --noEmit && vite build — before e2e: vite preview serves dist/
-pnpm e2e                     # Playwright
-bash scripts/test-native.sh  # native Swift suites (macOS)
-
-pnpm ios:sync                # copy the built assets into the iOS project
-open ios/App/App.xcodeproj   # then run on a simulator or your own device
+bash scripts/test-native.sh          # run native Swift test suites
+open ios/App/App.xcodeproj           # build and run on a simulator or your own device
 ```
 
-Development happens on `deepseek-dev`, reviewed changes are merged to `main`, and official IPA builds run from `main` only. The macOS-only steps and the release process are documented in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+The macOS build scripts and release process are documented in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ### Market data
 
