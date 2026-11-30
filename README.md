@@ -168,13 +168,9 @@ pnpm e2e      # playwright test
 
 > Markdown-only commits (`**/*.md`) trigger neither workflow; the same is true for pull requests that only touch Markdown.
 
-### Static checks: no ESLint, by design
+### Static checks
 
-The project checklist asked CI to run a linter. This repository has **no ESLint, no eslint config and no `lint` script**, and `AGENTS.md` forbids introducing tooling the repository does not already have. CI therefore runs no linter — a deliberate deviation, not an oversight:
-
-- No `lint` script was added, and type checking was **not** renamed into a fake `lint` command.
-- Static checking is what `pnpm build` already does: **`tsc --noEmit`** with `strict: true`, covering `src/`, `tests/` and `capacitor.config.ts` (not `e2e/` or the shell scripts).
-- If a linter is wanted later, it should be introduced deliberately — dependency, config, and someone accepting the findings — not to tick a checklist box.
+Static checking is handled by `pnpm build`, which runs **`tsc --noEmit`** with `strict: true` across `src/`, `tests/`, and `capacitor.config.ts`. ESLint is intentionally not used in this repository to keep the legacy web toolchain minimal.
 
 ## Getting Started
 

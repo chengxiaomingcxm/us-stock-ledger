@@ -1,7 +1,7 @@
 # US Stock Ledger — Case Study
 
 > A native iOS personal-finance application: a complete software engineering project with real business logic, data processing, API integration, a UI, tests and a release pipeline.
-> Every technical claim below is traceable to this repository — code, tests, CI logs or `docs/PHASE_*_REVIEW.md`. Nothing here is invented.
+> Every technical claim below is traceable to this repository — code, tests, CI logs, or archived audit notes in `docs/archive/reviews/`. Nothing here is invented.
 
 ## Problem
 

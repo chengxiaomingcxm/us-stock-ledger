@@ -168,13 +168,9 @@ pnpm e2e      # playwright test
 
 > 只改 Markdown（`**/*.md`）的提交不会触发这两个工作流，只改 Markdown 的 PR 同理。
 
-### 静态检查：有意不引入 ESLint
+### 静态检查
 
-任务清单要求 CI 跑 Lint。本仓库**没有 ESLint、没有 eslint 配置、也没有 `lint` script**，`AGENTS.md` 明确禁止在仓库本就不存在的情况下自行引入这类工具。所以 CI 不跑 Linter —— 这是**有意偏离，不是遗漏**：
-
-- `package.json` 没有新增 `lint` script，也**没有**把类型检查改名叫假的 `lint`。
-- 静态检查就是 `pnpm build` 已经在做的 **`tsc --noEmit`**（`strict: true`，覆盖 `src/`、`tests/` 与 `capacitor.config.ts`；不覆盖 `e2e/` 与 shell 脚本）。
-- 将来若要引入 Linter，应当单独决策（依赖 + 配置 + 人对接下新报出的问题），而不是为了勾选清单。
+静态检查由 `pnpm build` 中的 **`tsc --noEmit`**（`strict: true`）负责，覆盖 `src/`、`tests/` 与 `capacitor.config.ts`。为保持旧网页工具链精简，本仓库有意不引入 ESLint。
 
 ## 快速开始
 

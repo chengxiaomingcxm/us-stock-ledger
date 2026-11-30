@@ -1,6 +1,6 @@
 # 1.0.1 build 7：两项 P1 修复
 
-日期：2026-09-22。基于 main `b6ee84d`，对应 [封版审计](../FINAL_RELEASE_AUDIT.md) 的 F01、F02。其余发现不在本次修复范围。
+日期：2026-09-22。基于 main `b6ee84d`，对应 [封版审计](FINAL_RELEASE_AUDIT.md) 的 F01、F02。其余发现不在本次修复范围。
 
 ## 同日批次顺序
 

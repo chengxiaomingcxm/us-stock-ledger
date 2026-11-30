@@ -126,7 +126,7 @@ tests/native/ScreenshotsApp.swift   render harness: real app state → PNG, asse
 e2e/*.spec.ts          Playwright  — user journeys in the web build, incl. layout overflow checks
 ```
 
-The native suites are compiled by `scripts/test-native.sh` from an **explicit file list**. That is intentional but sharp-edged: a Swift file that is not on that list is simply not compiled, and the suite still prints a pass. The same file must also be registered in four places in `App.xcodeproj/project.pbxproj` for the real app build. Both are documented in `AGENTS.md` because missing either one has produced a green-locally, red-in-CI commit before.
+The native suites are compiled by `scripts/test-native.sh` from an **explicit file list**. That is intentional but sharp-edged: a Swift file that is not on that list is simply not compiled, and the suite still prints a pass. The same file must also be registered in four places in `App.xcodeproj/project.pbxproj` for the real app build. Both steps are documented in [DEVELOPMENT.md](DEVELOPMENT.md) because missing either one can produce a green-locally, red-in-CI commit.
 
 ## Deliberate Non-Goals
 

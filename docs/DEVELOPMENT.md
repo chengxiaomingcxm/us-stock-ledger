@@ -58,14 +58,14 @@ bash scripts/test-calendar-rendering.sh   # macOS — renders the calendar on a 
 bash scripts/test-screenshots.sh          # macOS — renders all six README screenshots
 ```
 
-The native number is quoted as **fixed assertions**. The harness prints `PASS: N assertions; … main actor heartbeats: K`, and `N` includes one assertion per heartbeat of the 25,000-close reload loop, so `N` moves with machine speed. For build 9, `N − K` is 452; older per-commit arithmetic remains in `docs/ENGLISH_UI_FINAL_AUDIT.md` §3.
+The native number is quoted as **fixed assertions**. The harness prints `PASS: N assertions; … main actor heartbeats: K`, and `N` includes one assertion per heartbeat of the 25,000-close reload loop, so `N` moves with machine speed. For build 9, `N − K` is 452; older per-commit arithmetic remains in `docs/archive/reviews/ENGLISH_UI_FINAL_AUDIT.md` §3.
 
 `test-native.sh` compiles `tests/native/*.swift` together with the app sources through `swiftc`. It uses an **explicit file list**, and the native Swift test files live outside the Xcode project, so:
 
 - adding a **new app source file** requires registering it in `ios/App/App.xcodeproj/project.pbxproj` in **four** places (`PBXBuildFile`, `PBXFileReference`, its `PBXGroup`, and the `PBXSourcesBuildPhase`) **and** adding it to the `swiftc` list in `scripts/test-native.sh`;
 - adding a **new native test file** requires adding it to `NativeTests.swift` and to the `swiftc` list in `scripts/test-native.sh` (no Xcode registration needed).
 
-Skipping the `test-native.sh` list gives the worst possible failure mode: the suite compiles what it knows about, prints a pass, and CI later fails on `cannot find 'X' in scope`. `AGENTS.md` documents this trap.
+Skipping the `test-native.sh` list gives the worst possible failure mode: the suite compiles what it knows about, prints a pass, and CI later fails on `cannot find 'X' in scope`.
 
 The simulator scripts expect an available `iPhone 17` simulator and write their evidence around blank-render guards: a missing, tiny or empty-state PNG fails the run.
 
@@ -102,7 +102,7 @@ Before committing, or before calling anything done:
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1
 ```
 
-It checks what this repository actually has: git and pnpm are available, no build artefacts are tracked, no stray debug files would enter a commit, `pnpm test` passes, and `pnpm build` passes. Native and simulator checks are macOS-only and run in CI instead. There is **no lint step** — this repository has no linter by design (see the README, "Static checks: no ESLint, by design").
+It checks what this repository actually has: git and pnpm are available, no build artefacts are tracked, no stray debug files would enter a commit, `pnpm test` passes, and `pnpm build` passes. Native and simulator checks are macOS-only and run in CI instead. There is **no lint step** — this repository has no linter by design (see the README, "Static checks").
 
 There is deliberately no `--no-verify` escape hatch documented here: if the gate fails, the fix is a real fix.
 
