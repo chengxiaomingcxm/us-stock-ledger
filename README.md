@@ -231,15 +231,14 @@ None of these are bugs — they are the current scope.
 - [x] Performance analytics — today's P&L, daily-returns calendar, cumulative curve
 - [x] Statement import — broker CSV, HSBC PDF
 - [x] Backup and restore
-- [x] Automated testing (Vitest, native Swift, simulator renders, Playwright) and CI
+- [x] Automated testing (native Swift suites, simulator render checks, IPA verification) and CI
 
-**Portfolio Polish (this round)**
+**Recent Enhancements (v1.2)**
 
+- [x] Pure native Xcode project migration (zero third-party dependencies)
 - [x] Demo Mode
-- [x] Screenshot showcase
+- [x] Screenshot showcase & demo video
 - [x] Architecture, development and case-study documentation
-- [x] Demo video
-- [ ] Release hardening
 
 **Future / optional**
 

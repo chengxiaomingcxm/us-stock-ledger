@@ -231,15 +231,14 @@ macOS 构建脚本与发布流程写在 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.m
 - [x] 表现分析 —— 今日盈亏、每日收益日历、累计曲线
 - [x] 结单导入 —— 券商 CSV、汇丰 PDF
 - [x] 备份与恢复
-- [x] 自动化测试（Vitest、Swift 原生、模拟器渲染、Playwright）与 CI
+- [x] 自动化测试（Swift 原生套件、模拟器渲染校验、IPA 包体检查）与 CI
 
-**Portfolio Polish（本轮）**
+**近期完成（v1.2）**
 
+- [x] 纯原生 Xcode 工程迁移（零第三方依赖）
 - [x] 示例模式
-- [x] 截图展示
+- [x] 截图展示与演示视频
 - [x] 架构 / 开发 / 案例文档
-- [x] 演示视频
-- [ ] 发布加固
 
 **将来 / 可选**
 
