@@ -269,4 +269,5 @@ MIT 许可适用于本应用源码，不授予第三方行情数据的再分发�
 
 承接原生 iOS（SwiftUI）应用、本地隐私优先工具及定制化 PDF/CSV 账单解析开发，欢迎联系：
 
+- **个人站**：[www.chengxiaoming.dev](https://www.chengxiaoming.dev)
 - **Upwork**：[在 Upwork 上联系我](https://www.upwork.com/freelancers/~01e79ad52fe73d607e)
