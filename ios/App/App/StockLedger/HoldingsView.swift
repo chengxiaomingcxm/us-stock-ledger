@@ -9,61 +9,119 @@ struct HoldingsView: View {
     @State private var quoteSymbol: String?
     @AppStorage("backup.lastExport") private var lastExport = 0.0
     @AppStorage("appearance.colors") private var colorSchemePreference = "green-up"
+    @AppStorage("holdings.sort") private var sortRaw = Engine.PositionSort.valueDesc.rawValue
     @Environment(\.colorScheme) private var colorScheme
 
     private var summary: LedgerSummary { state.summary }
+    private var sortOrder: Engine.PositionSort {
+        Engine.PositionSort(rawValue: sortRaw) ?? .valueDesc
+    }
+    private var sortedOpenPositions: [Position] {
+        Engine.sortedPositions(summary.open, by: sortOrder)
+    }
+    private var allocationSlices: [Engine.AllocationSlice] {
+        Engine.allocationSlices(summary)
+    }
 
     var body: some View {
         List {
-            if !state.ledger.trades.isEmpty, !state.demo, BackupReminder.overdue(lastExport) {
+            if state.ledger.trades.isEmpty && !state.demo {
                 Section {
-                    HStack(spacing: 10) {
-                        Label(L10n.tr(lastExport > 0 ? "距上次备份已超过 30 天" : "还没有导出过账本备份"), systemImage: "clock.badge.exclamationmark")
-                            .font(.footnote)
-                        Spacer()
-                        Button(L10n.tr("去备份"), action: onOpenSettings).font(.footnote)
+                    VStack(alignment: .leading, spacing: 14) {
+                        HStack(spacing: 10) {
+                            Image(systemName: "wallet.bifold")
+                                .font(.title2)
+                                .foregroundStyle(Color.accentColor)
+                            Text(L10n.tr("欢迎使用持仓账本"))
+                                .font(.title3.weight(.semibold))
+                        }
+                        Text(L10n.tr("本机记录美股买卖、成本与每日收益，无需账号，数据仅保存在你的设备上。"))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        VStack(spacing: 10) {
+                            Button(action: onAdd) {
+                                Text(L10n.tr("记录第一笔交易"))
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            Button { state.enterDemo() } label: {
+                                Text(L10n.tr("试用示例账本"))
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                            Button(L10n.tr("导入券商 CSV 或结单"), action: onOpenSettings)
+                                .font(.footnote)
+                                .padding(.top, 2)
+                        }
+                    }
+                    .padding(.vertical, 8)
+                }
+            } else {
+                if !state.ledger.trades.isEmpty, !state.demo, BackupReminder.overdue(lastExport) {
+                    Section {
+                        HStack(spacing: 10) {
+                            Label(L10n.tr(lastExport > 0 ? "距上次备份已超过 30 天" : "还没有导出过账本备份"), systemImage: "clock.badge.exclamationmark")
+                                .font(.footnote)
+                            Spacer()
+                            Button(L10n.tr("去备份"), action: onOpenSettings).font(.footnote)
+                        }
                     }
                 }
-            }
-            Section {
-                TodayCard()
-            }
-            Section(L10n.tr("持有收益")) {
-                // V1.0 最后一轮 UI：金额与收益率合并成一行，计算口径未变。
-                // 百分比只在分母站得住时才给：这里分母是持仓成本（不会被入金/出金扰动）。
-                // 已实现收益没有可比的持仓基数，所以不给百分比（见审计书 P1-2）。
-                ProfitRow(label: L10n.tr("浮动收益"), value: summary.unrealized,
-                          detail: summary.cost > 0 ? Fmt.percent(summary.unrealized.map { $0 / summary.cost }) : nil)
-                LabeledContent(L10n.tr("持仓成本"), value: Fmt.money(summary.cost))
-                ProfitRow(label: L10n.tr("已实现收益"), value: summary.realized)
-                ProfitRow(label: L10n.tr("累计投资收益"), value: summary.totalProfit)
-                if !summary.missing.isEmpty {
-                    Label("\(summary.missing.count) \(L10n.tr("只持仓待报价"))", systemImage: "questionmark.circle")
-                        .foregroundStyle(.secondary)
+                Section {
+                    TodayCard()
                 }
-            }
-            Section(L10n.tr("我的持仓")) {
-                if summary.open.isEmpty {
-                    VStack(alignment: .leading, spacing: 10) {
-                        if state.ledger.trades.isEmpty {
-                            Text(L10n.tr("还没有任何记录")).font(.headline)
-                            Text(L10n.tr("可以记一笔自己的交易，也可以先载入示例看看完整效果。导入入口在「设置」里。"))
-                                .font(.footnote).foregroundStyle(.secondary)
-                            Button(L10n.tr("记录第一笔交易"), action: onAdd)
-                            Button(L10n.tr("试用示例账本")) { state.enterDemo() }
-                            Button(L10n.tr("导入数据"), action: onOpenSettings)
-                        } else {
+                Section(L10n.tr("持有收益")) {
+                    // V1.0 最后一轮 UI：金额与收益率合并成一行，计算口径未变。
+                    // 百分比只在分母站得住时才给：这里分母是持仓成本（不会被入金/出金扰动）。
+                    // 已实现收益没有可比的持仓基数，所以不给百分比（见审计书 P1-2）。
+                    ProfitRow(label: L10n.tr("浮动收益"), value: summary.unrealized,
+                              detail: summary.cost > 0 ? Fmt.percent(summary.unrealized.map { $0 / summary.cost }) : nil)
+                    LabeledContent(L10n.tr("持仓成本"), value: Fmt.money(summary.cost))
+                    ProfitRow(label: L10n.tr("已实现收益"), value: summary.realized)
+                    ProfitRow(label: L10n.tr("累计投资收益"), value: summary.totalProfit)
+                    if !summary.missing.isEmpty {
+                        Label("\(summary.missing.count) \(L10n.tr("只持仓待报价"))", systemImage: "questionmark.circle")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                if !allocationSlices.isEmpty {
+                    Section(L10n.tr("持仓分布")) {
+                        PortfolioAllocationCard(slices: allocationSlices)
+                    }
+                }
+                Section {
+                    if summary.open.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
                             Text(L10n.tr("从第一笔投资开始")).font(.headline)
                             Text(L10n.tr("当前没有持仓。"))
                                 .font(.footnote).foregroundStyle(.secondary)
                             Button(L10n.tr("记录第一笔交易"), action: onAdd)
                         }
+                        .padding(.vertical, 6)
+                    } else {
+                        ForEach(sortedOpenPositions) { position in
+                            Button { detailSymbol = position.symbol } label: { row(position) }
+                                .buttonStyle(.plain)
+                        }
                     }
-                    .padding(.vertical, 6)
-                } else {
-                    ForEach(summary.open) { position in
-                        Button { detailSymbol = position.symbol } label: { row(position) }
-                            .buttonStyle(.plain)
+                } header: {
+                    HStack {
+                        Text(L10n.tr("我的持仓"))
+                        Spacer()
+                        if summary.open.count > 1 {
+                            Menu {
+                                Picker(L10n.tr("排序方式"), selection: $sortRaw) {
+                                    ForEach(Engine.PositionSort.allCases) { option in
+                                        Text(option.label).tag(option.rawValue)
+                                    }
+                                }
+                            } label: {
+                                Label(sortOrder.label, systemImage: "arrow.up.arrow.down")
+                                    .font(.caption)
+                                    .textCase(nil)
+                            }
+                        }
                     }
                 }
             }
@@ -90,12 +148,15 @@ struct HoldingsView: View {
 
     private func row(_ position: Position) -> some View {
         let daily = state.displayReturn.rows.first { $0.symbol == position.symbol }
+        let weight = Engine.positionWeight(position, in: summary)
+        let weightSuffix = weight.map { " · \(Fmt.sharePercent($0))" } ?? ""
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(position.symbol).font(.headline)
-                    Text("\(Fmt.quantity(position.quantity)) \(L10n.tr("股")) · \(L10n.tr("市值")) \(Fmt.money(position.value))")
+                    Text("\(Fmt.quantity(position.quantity)) \(L10n.tr("股")) · \(L10n.tr("市值")) \(Fmt.money(position.value))\(weightSuffix)")
                         .font(.caption).foregroundStyle(.secondary)
+                        .monospacedDigit()
                 }
                 Spacer()
                 Text("\(L10n.tr("行情")) \(position.quote?.date ?? L10n.tr("待报价"))")
@@ -142,6 +203,68 @@ struct HoldingsView: View {
         return .primary
     }
 
+}
+
+struct PortfolioAllocationCard: View {
+    let slices: [Engine.AllocationSlice]
+
+    private static let palette: [Color] = [
+        .blue, .teal, .indigo, .orange, .purple
+    ]
+
+    private func color(for index: Int, isOther: Bool) -> Color {
+        if isOther { return .secondary.opacity(0.45) }
+        return Self.palette[index % Self.palette.count]
+    }
+
+    private func title(for slice: Engine.AllocationSlice) -> String {
+        slice.isOther ? L10n.tr("其他") : slice.symbol
+    }
+
+    private var accessibilitySummary: String {
+        slices.map { "\(title(for: $0)) \(Fmt.sharePercent($0.weight))" }.joined(separator: ", ")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            GeometryReader { geo in
+                let gap: CGFloat = 2
+                let usableWidth = max(0, geo.size.width - CGFloat(max(slices.count - 1, 0)) * gap)
+                HStack(spacing: gap) {
+                    ForEach(Array(slices.enumerated()), id: \.element.id) { index, slice in
+                        let weight = max(0, NSDecimalNumber(decimal: slice.weight).doubleValue)
+                        Rectangle()
+                            .fill(color(for: index, isOther: slice.isOther))
+                            .frame(width: max(2, usableWidth * CGFloat(weight)))
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .clipShape(Capsule())
+            }
+            .frame(height: 10)
+
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 112), alignment: .leading)], alignment: .leading, spacing: 6) {
+                ForEach(Array(slices.enumerated()), id: \.element.id) { index, slice in
+                    HStack(spacing: 5) {
+                        Circle()
+                            .fill(color(for: index, isOther: slice.isOther))
+                            .frame(width: 8, height: 8)
+                        Text(title(for: slice))
+                            .font(.caption.weight(.medium))
+                            .lineLimit(1)
+                        Text(Fmt.sharePercent(slice.weight))
+                            .font(.caption)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+            }
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(L10n.tr("持仓分布，{}", accessibilitySummary))
+    }
 }
 
 struct SymbolBox: Identifiable {
@@ -226,6 +349,7 @@ struct PositionDetailView: View {
                         ProfitRow(label: L10n.tr("浮动收益"), value: position.unrealized)
                         LabeledContent(L10n.tr("持有股数"), value: Fmt.quantity(position.quantity))
                         LabeledContent(L10n.tr("持仓市值"), value: Fmt.money(position.value))
+                        LabeledContent(L10n.tr("仓位占比"), value: Fmt.sharePercent(Engine.positionWeight(position, in: state.summary)))
                         LabeledContent(L10n.tr("平均成本"), value: Fmt.money(position.average))
                         LabeledContent(L10n.tr("持仓成本"), value: Fmt.money(position.cost))
                     }

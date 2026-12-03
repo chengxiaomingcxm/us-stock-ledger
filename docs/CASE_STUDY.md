@@ -52,8 +52,9 @@ Statements are handled by two importers (broker CSV and HSBC investment-statemen
 | Quote providers with normalization, caching and graceful degradation | External API integration |
 | Local JSON persistence with backup and restore | Local data management and data integrity |
 | Demo Mode with an isolated ledger | Product thinking: first-run experience without risking user data |
+| Portfolio allocation bar, position weights & multi-mode sorting | Clear portfolio concentration analysis in pure `Decimal` |
 | Light/dark, color-scheme choice, Dynamic Type, VoiceOver | Accessibility |
-| Vitest, native Swift suites, simulator render guards, Playwright, two CI workflows | Testing and release engineering |
+| Native Swift test suites, simulator render guards, IPA & manifest checks, two CI workflows | Testing and release engineering |
 | Unsigned-IPA release pipeline with checksums and manifest verification | Shipping a real artefact |
 
 ## Technical Challenges
@@ -80,9 +81,9 @@ The first version of the sample ledger wrote straight into the live ledger and "
 
 The screenshot pipeline launches a small SwiftUI harness in the simulator and saves PNGs. The calendar screen came out empty while still producing a perfectly plausible 100 KB+ file, because the rendering helper never subscribed to the app's observable state, so SwiftUI had no reason to re-render when the derived data arrived. Two guards came out of this: screenshots must exceed a minimum size **and** the harness must log a `HARNESS derived screen=… days=N months=M` marker that the script asserts on. A blank render now fails the build instead of shipping into the README.
 
-### 6. A 320 px layout bug that only existed on Linux
+### 6. A 320 px layout bug caught before retiring the web prototype
 
-`pnpm e2e` passed 26/26 on Windows, then failed in CI on one case: the returns page overflowed horizontally at a 320 px viewport. Instrumenting the assertion to report *which element* overflowed (same pass/fail rule, better diagnostics) showed the cause: `.cash-totals` used `grid-template-columns: repeat(2, 1fr)`, and `1fr` resolves to `minmax(auto, 1fr)`, whose `auto` minimum is the cell's min-content size. Unbreakable money strings like `$20,000.00` pinned the grid to 285.7 px, which with its 34 px offset needed 319.72 px of a 320 px viewport — **0.28 px of slack**, so a font with marginally wider digits was enough to break it. The fix is `minmax(0, 1fr)`, consistent with the calendar grid already in the codebase, and the E2E assertion now names the offending element when it fails.
+During the earlier web-prototype phase, `pnpm e2e` passed 26/26 on Windows, then failed in CI on Linux on one case: the returns page overflowed horizontally at a 320 px viewport. Instrumenting the assertion to report *which element* overflowed showed the cause: `.cash-totals` used `grid-template-columns: repeat(2, 1fr)`, and `1fr` resolves to `minmax(auto, 1fr)`, whose `auto` minimum is the cell's min-content size. Unbreakable money strings like `$20,000.00` pinned the grid to 285.7 px, leaving only **0.28 px of slack**. Fixing the root cause with `minmax(0, 1fr)` (and carrying that narrow-viewport discipline into SwiftUI via `ViewThatFits` and adaptive grids) made the UI resilient across font metrics.
 
 ### 7. Error messages that leaked system text — and 61 that were never translated
 
@@ -96,9 +97,9 @@ An investment-statement PDF is a text layer plus a grid that arrives as position
 
 Recomputing the whole daily-return series on every UI update is not acceptable. Derived state is precomputed off the main thread into a cached snapshot, keyed on the ledger's revision, so it is reused while the ledger is unchanged. A CI load test covers 25,000 closes across 4,000 sessions and 1,000 trades and currently completes in about 0.25 s.
 
-### 10. Two runtimes in one repository
+### 10. Migrating from a hybrid wrapper to a pure native Xcode project
 
-The project began as a TypeScript/Vite web prototype and was rewritten in SwiftUI. What remains is unusual and deliberate: the web engine is still built, still bundled, and still tested by 148 Vitest cases and 26 Playwright cases, because it is the fastest place to regression-test ledger maths and import rules — while the shipping UI is Swift. The README states this plainly so nobody mistakes the web code for the product.
+The project began as a TypeScript/Vite/Capacitor prototype, then added a native SwiftUI implementation while keeping the web engine temporarily as a cross-check. Once the Swift native suite reached full coverage of golden ledgers, imports, safety paths and simulator renders, carrying Node.js, Capacitor and a duplicate web bundle inside the IPA became dead weight. In v1.2, the legacy web runtime and Capacitor wrapper were completely removed, and `scripts/verify-ipa.py` now explicitly asserts that neither `capacitor.config.json` nor `public/index.html` appears in the built IPA.
 
 ### 11. A false-green test setup
 
@@ -116,23 +117,22 @@ The native Swift suites are compiled by `swiftc` from an explicit file list, whi
 | Missing data stays missing (`Decimal?`) | "Unknown" and "zero" are different facts, and conflating them produces confidently wrong totals |
 | Demo Mode isolated from day one of any feature work | A finance app must never risk a user's real data to show a sample |
 | Imports validate the full batch before writing | Half-imported statements are worse than a rejected one |
-| No linter introduced to satisfy a checklist | The repository had none; adding tooling to tick a box produces unowned configuration. Type checking is `tsc --noEmit` and is called exactly that |
-| The legacy web engine is frozen, not migrated | Keeping it costs almost nothing and buys a fast, independent regression net |
-| Two CI workflows on two runners | The fast checks run in about a minute on `ubuntu-latest`; the 14-minute macOS build with native tests and simulator renders runs on the same pushes but not on pull requests |
+| Zero third-party dependencies | Pure SwiftUI + Foundation + PDFKit + Security keeps builds fast, auditable and immune to dependency rot |
+| Legacy web prototype retired in v1.2 | Once native Swift tests and simulator guards covered the full domain, removing Capacitor/Node eliminated dual-runtime drift |
+| Two CI workflows on two runners | Fast manifest and `Info.plist` checks run on `ubuntu-latest`; native Swift tests, simulator renders and unsigned IPA builds run on `macos-26` |
 | Documentation states limitations plainly | A clear scope reads as engineering judgement; hidden gaps read as inexperience |
 
 ## Testing
 
-Four layers, each catching a different class of mistake:
+Three layers, each catching a different class of mistake:
 
 | Layer | Size | Catches |
 | --- | --- | --- |
-| Vitest (web engine) | 148 cases / 13 files | Ledger maths, cash rules, trade ranges, today's P&L, CSV import rules, storage and recovery, localization |
-| Native Swift suites | 452 fixed assertions | The real engine against golden ledgers, safety and recovery paths, diagnostics, Demo Mode, CSV import, error paths, plus a 25,000-close load test |
-| Simulator renders | 6 screens + calendar | Screens that render nothing, empty state shown as if it were data, regressions in the render harness |
-| Playwright | 26 cases | Full user journeys against the built app, including layout overflow at 320 / 402 / 430 px |
+| Native Swift suites | 460+ fixed assertions | The real Swift engine against golden ledgers, safety and recovery paths, diagnostics, Demo Mode, CSV & HSBC import, market data, localization, position weights/sorting, error paths, plus a 25,000-close load test |
+| Simulator renders | 8 screens + calendar | Screens that render nothing, empty state shown as if it were data, regressions in the render harness |
+| Release & IPA checks | `verify-ipa.py` + manifest tests | `Info.plist` validity, ARM64 Mach-O integrity, `PrivacyInfo.xcprivacy` presence, and pure-native packaging (no web/Capacitor residue) |
 
-This layering is not theoretical — each layer has caught something real: the native suites caught error-path regressions and a batch-oversell case in CSV import; the simulator guards caught the empty calendar screenshot; the Playwright overflow assertion caught the 320 px grid bug that had shipped invisibly; and CI itself caught two Swift compile errors that a local run reported as passing.
+This layering is not theoretical — each layer has caught something real: the native suites caught error-path regressions, translation placeholder bugs and a batch-oversell case in CSV import; the simulator guards caught an empty calendar screenshot; and CI itself caught Swift compile errors when a new file was omitted from the explicit `swiftc` list.
 
 ## Privacy
 
@@ -149,9 +149,9 @@ Financial data is treated as data that never leaves the device:
 
 A shipping-quality iOS application, built and maintained by one developer:
 
-- Native SwiftUI app for iOS 16+, 17 source files, with a pure calculation engine, validated mutations, atomic local persistence and Keychain-backed secrets.
-- Three independent test layers plus simulator render guards: 149 unit cases, 452 fixed native assertions, 26 end-to-end cases.
-- Two CI workflows: a ~1-minute check chain on `ubuntu-latest` for every push and pull request, and a ~14-minute macOS pipeline that runs the native suites, renders the calendar and all README screenshots, and builds an unsigned IPA.
+- Pure native SwiftUI app for iOS 16+ with zero third-party dependencies, 18 Swift source files in `StockLedger/`, a pure calculation engine, validated mutations, atomic local persistence and Keychain-backed secrets.
+- Three independent verification layers: 460+ fixed native Swift assertions, simulator render guards across 8 screens + calendar, and automated IPA/manifest validation.
+- Two CI workflows: fast validation on `ubuntu-latest` for every push and pull request, and a `macos-26` pipeline that runs the native suites, renders the calendar and all README screenshots, and builds a verified unsigned ARM64 IPA.
 - A release pipeline that verifies the IPA against a manifest and publishes it with a checksum.
 - Documentation that lets a stranger understand the product, the architecture and the limitations in a few minutes.
 

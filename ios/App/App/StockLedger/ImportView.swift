@@ -73,7 +73,7 @@ struct ImportView: View {
                             Picker(field.label + (field.required ? L10n.tr("（必需）") : ""), selection: tradeBinding(for: field)) {
                                 Text(L10n.tr("未映射")).tag(Int?.none)
                                 ForEach(header.indices, id: \.self) { index in
-                                    Text("\(L10n.tr("第")) \(index + 1) \(L10n.tr("列")) · \(header[index])").tag(Int?.some(index))
+                                    Text(L10n.tr("第 {} 列 · {}", "\(index + 1)", header[index])).tag(Int?.some(index))
                                 }
                             }
                         }
@@ -82,7 +82,7 @@ struct ImportView: View {
                             Picker(field.label + (field.required ? L10n.tr("（必需）") : ""), selection: cashBinding(for: field)) {
                                 Text(L10n.tr("未映射")).tag(Int?.none)
                                 ForEach(header.indices, id: \.self) { index in
-                                    Text("\(L10n.tr("第")) \(index + 1) \(L10n.tr("列")) · \(header[index])").tag(Int?.some(index))
+                                    Text(L10n.tr("第 {} 列 · {}", "\(index + 1)", header[index])).tag(Int?.some(index))
                                 }
                             }
                         }

@@ -659,6 +659,23 @@ enum L10n {
         "行，可直接导入。": "rows are ready to import.",
         "行，可在": "rows; review under",
         "页核对。": ".",
+
+        // 产品打磨：导入列标题、交易页折叠筛选、空态引导、持仓排序与分布
+        "第 {} 列 · {}": "Col {} · {}",
+        "不限": "Any",
+        "汇总详情": "Summary details",
+        "欢迎使用持仓账本": "Welcome to Stock Ledger",
+        "本机记录美股买卖、成本与每日收益，无需账号，数据仅保存在你的设备上。": "Track US stock trades, cost basis and daily returns locally — no account, all data stays on your device.",
+        "导入券商 CSV 或结单": "Import broker CSV or statement",
+        "持仓分布": "Portfolio mix",
+        "仓位占比": "Weight",
+        "按市值": "By value",
+        "按浮动收益": "By P&L",
+        "按收益率": "By return %",
+        "按代码": "By symbol",
+        "排序方式": "Sort positions",
+        "其他": "Other",
+        "持仓分布，{}": "Portfolio mix, {}",
     ]
 }
 

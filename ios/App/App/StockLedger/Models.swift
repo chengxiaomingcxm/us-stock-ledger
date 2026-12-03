@@ -267,6 +267,17 @@ enum Fmt {
         return (value > 0 ? "+" : value < 0 ? "−" : "") + (value < 0 ? text.replacingOccurrences(of: "-", with: "") : text) + "%"
     }
 
+    /// 无符号百分比，用于仓位占比等非盈亏比例（如 `24.8%`）。
+    static func sharePercent(_ value: Decimal?) -> String {
+        guard let value else { return "—" }
+        let f = NumberFormatter()
+        f.minimumFractionDigits = 1
+        f.maximumFractionDigits = 1
+        f.locale = Locale(identifier: "en_US")
+        let text = f.string(from: (value * 100) as NSDecimalNumber) ?? "0.0"
+        return text + "%"
+    }
+
     static var today: String { MarketClock.date() }
 
     /// 归属规则：`note` 只装**用户或银行/券商给的原文**，系统说明一律不写进去。

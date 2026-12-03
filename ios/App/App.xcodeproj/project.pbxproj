@@ -30,6 +30,7 @@
 		AC2600010000000000000011 /* Diagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC2600010000000000000001 /* Diagnostics.swift */; };
 		AD2600010000000000000011 /* DemoData.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD2600010000000000000001 /* DemoData.swift */; };
 		AF2600010000000000000011 /* MarketData.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF2600010000000000000001 /* MarketData.swift */; };
+		BB2600010000000000000010 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = BB2600010000000000000001 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -58,6 +59,8 @@
 		AC2600010000000000000001 /* Diagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockLedger/Diagnostics.swift; sourceTree = "<group>"; };
 		AD2600010000000000000001 /* DemoData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockLedger/DemoData.swift; sourceTree = "<group>"; };
 		AF2600010000000000000001 /* MarketData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockLedger/MarketData.swift; sourceTree = "<group>"; };
+		BB2600010000000000000002 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		BB2600010000000000000003 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -95,6 +98,7 @@
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
+				BB2600010000000000000001 /* InfoPlist.strings */,
 				AABBCC001122334455667702 /* PrivacyInfo.xcprivacy */,
 				AA2600010000000000000001 /* Models.swift */,
 				AA2600010000000000000002 /* Engine.swift */,
@@ -160,6 +164,7 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
+				"zh-Hans",
 				Base,
 			);
 			mainGroup = 504EC2FB1FED79650016851F;
@@ -178,6 +183,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */,
+				BB2600010000000000000010 /* InfoPlist.strings in Resources */,
 				AABBCC001122334455667701 /* PrivacyInfo.xcprivacy in Resources */,
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
 			);
@@ -222,6 +228,15 @@
 				504EC3111FED79650016851F /* Base */,
 			);
 			name = LaunchScreen.storyboard;
+			sourceTree = "<group>";
+		};
+		BB2600010000000000000001 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				BB2600010000000000000002 /* en */,
+				BB2600010000000000000003 /* zh-Hans */,
+			);
+			name = InfoPlist.strings;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */

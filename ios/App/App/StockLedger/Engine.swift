@@ -636,6 +636,88 @@ enum Engine {
             basis: complete ? basis : nil
         )
     }
+
+    // MARK: - 持仓排序与仓位分布
+
+    enum PositionSort: String, CaseIterable, Identifiable {
+        case valueDesc
+        case unrealizedDesc
+        case returnPercentDesc
+        case symbolAsc
+
+        var id: String { rawValue }
+        var label: String {
+            switch self {
+            case .valueDesc: return L10n.tr("按市值")
+            case .unrealizedDesc: return L10n.tr("按浮动收益")
+            case .returnPercentDesc: return L10n.tr("按收益率")
+            case .symbolAsc: return L10n.tr("按代码")
+            }
+        }
+    }
+
+    struct AllocationSlice: Identifiable, Equatable {
+        var id: String
+        var symbol: String
+        var value: Decimal
+        var weight: Decimal
+        var isOther: Bool = false
+    }
+
+    /// 单只持仓在当前总持仓市值中的占比；任一持仓缺报价或总市值为零时返回 nil，不以零代替。
+    static func positionWeight(_ position: Position, in summary: LedgerSummary) -> Decimal? {
+        guard let total = summary.value, total > 0, let value = position.value, value >= 0 else { return nil }
+        return value / total
+    }
+
+    /// 按指定方式排序持仓；缺报价项统一排在末尾，同值按股票代码升序保证确定性。
+    static func sortedPositions(_ positions: [Position], by sort: PositionSort) -> [Position] {
+        func desc(_ lhs: Decimal?, _ rhs: Decimal?, _ leftSymbol: String, _ rightSymbol: String) -> Bool {
+            switch (lhs, rhs) {
+            case let (a?, b?) where a != b: return a > b
+            case (.some, .none): return true
+            case (.none, .some): return false
+            default: return leftSymbol < rightSymbol
+            }
+        }
+        switch sort {
+        case .symbolAsc:
+            return positions.sorted { $0.symbol < $1.symbol }
+        case .valueDesc:
+            return positions.sorted { desc($0.value, $1.value, $0.symbol, $1.symbol) }
+        case .unrealizedDesc:
+            return positions.sorted { desc($0.unrealized, $1.unrealized, $0.symbol, $1.symbol) }
+        case .returnPercentDesc:
+            return positions.sorted {
+                let leftRate: Decimal? = $0.cost > 0 ? $0.unrealized.map { $0 / $0.cost } : nil
+                let rightRate: Decimal? = $1.cost > 0 ? $1.unrealized.map { $0 / $1.cost } : nil
+                return desc(leftRate, rightRate, $0.symbol, $1.symbol)
+            }
+        }
+    }
+
+    /// 持仓分布切片：按市值降序展示前 N 项，超出部分合并为「其他」。总市值缺失或为零时返回空。
+    static func allocationSlices(_ summary: LedgerSummary, maxItems: Int = 5) -> [AllocationSlice] {
+        guard maxItems >= 1, let total = summary.value, total > 0 else { return [] }
+        let ranked = sortedPositions(summary.open, by: .valueDesc).filter { ($0.value ?? 0) > 0 }
+        guard !ranked.isEmpty else { return [] }
+        if ranked.count <= maxItems {
+            return ranked.compactMap { position in
+                guard let value = position.value else { return nil }
+                return AllocationSlice(id: position.symbol, symbol: position.symbol, value: value, weight: value / total)
+            }
+        }
+        let headCount = max(maxItems - 1, 0)
+        var slices: [AllocationSlice] = ranked.prefix(headCount).compactMap { position in
+            guard let value = position.value else { return nil }
+            return AllocationSlice(id: position.symbol, symbol: position.symbol, value: value, weight: value / total)
+        }
+        let otherValue = ranked.dropFirst(headCount).reduce(Decimal(0)) { $0 + ($1.value ?? 0) }
+        if otherValue > 0 {
+            slices.append(AllocationSlice(id: "__OTHER__", symbol: "", value: otherValue, weight: otherValue / total, isOther: true))
+        }
+        return slices
+    }
 }
 
 // Precomputed off the main actor; rendering never scans or parses the history.

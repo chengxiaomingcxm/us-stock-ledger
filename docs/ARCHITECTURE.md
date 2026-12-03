@@ -5,30 +5,26 @@
 
 ## System Overview
 
-One repository, two runtimes. Only the first one is the product.
+A pure native SwiftUI iOS application (iOS 16+) with zero third-party dependencies.
 
 ```text
-User → SwiftUI app (iOS 16+)          ← the shipping product
+User → SwiftUI app (iOS 16+)
          ios/App/App/StockLedger/*.swift
          ├── Documents/ledger-v2.json   the ledger
          └── iOS Keychain               quote API keys
-
-       Legacy web engine (TypeScript + Vite)
-         src/*.ts → dist/ → cap sync ios
-         still built, still bundled into the IPA, no longer the UI
 ```
 
-The native app and the legacy web engine are **two independent implementations**. They share concepts and accounting rules, not code. The web engine is kept because it is the fastest place to regression-test the ledger maths and the import rules, and because the Playwright suite drives it.
+The project originally began as a TypeScript/Vite/Capacitor prototype before being rewritten natively in SwiftUI. In v1.2, the retired web runtime and Capacitor wrapper were completely removed, leaving a single pure Xcode project.
 
 | Layer | Technology | Location |
 | --- | --- | --- |
-| UI | SwiftUI, `TabView` with four `NavigationStack`s | `RootView.swift`, `HoldingsView.swift`, `TradesView.swift`, `InsightsView.swift`, `SettingsView.swift`, `ImportView.swift`, `StatementImportView.swift`, `QuoteSettingsView.swift` |
+| UI | SwiftUI, `TabView` with four `NavigationStack`s | `RootView.swift`, `HoldingsView.swift`, `TradesView.swift`, `InsightsView.swift`, `SettingsView.swift`, `ImportView.swift`, `StatementImport.swift`, `QuoteSettingsView.swift` |
 | Application | `@MainActor final class AppState` — the only write path | `Store.swift` |
 | Calculation | `enum Engine` — pure functions, no I/O | `Engine.swift` |
 | Presentation cache | `LedgerDerived`, precomputed and reused while its `revision` is unchanged | `Engine.swift`, `Store.swift` |
 | Persistence | `enum LedgerStore` → `Documents/ledger-v2.json`, `JSONEncoder` with `.atomic` | `Store.swift` |
 | Secrets | iOS Keychain (`kSecClassGenericPassword`) | `QuoteService.swift` |
-| Market data | `QuoteService` + `MarketClock` (US Eastern) | `QuoteService.swift` |
+| Market data | `MarketDataService` (Tiingo IEX) + `QuoteService` + `MarketClock` (US Eastern) | `MarketData.swift`, `QuoteService.swift` |
 | Import | `CsvImport` (text), `HSBCStatement` + `StatementImport` (PDFKit) | `CsvImport.swift`, `HSBCStatement.swift`, `StatementImport.swift` |
 | Support | `Diagnostics`, `L10n`, `DemoData`, `Models` | same folder |
 
@@ -119,11 +115,13 @@ Two channels, deliberately separated:
 ## Test Architecture
 
 ```text
-tests/*.test.ts        Vitest      — web engine: ledger maths, cash, import rules, storage
-tests/native/*.swift   swiftc      — the real Swift engine: golden ledgers, safety, diagnostics,
-                                     demo mode, CSV import, error paths
-tests/native/ScreenshotsApp.swift   render harness: real app state → PNG, asserted non-blank
-e2e/*.spec.ts          Playwright  — user journeys in the web build, incl. layout overflow checks
+tests/native/*.swift                  swiftc  — pure Swift engine: golden ledgers, safety, diagnostics,
+                                                demo mode, CSV & HSBC import, market data, localization,
+                                                position sorting/weights, error paths, 25k-close load test
+tests/native/CalendarRenderApp.swift  simctl  — calendar render harness on iPhone simulator
+tests/native/ScreenshotsApp.swift     simctl  — 8-screen render harness: real app state → PNG, asserted non-blank
+releases/test_publish_release.py      Python  — release manifest & Info.plist XML validation
+scripts/verify-ipa.py                 Python  — unsigned ARM64 Mach-O IPA integrity & pure-native guard
 ```
 
 The native suites are compiled by `scripts/test-native.sh` from an **explicit file list**. That is intentional but sharp-edged: a Swift file that is not on that list is simply not compiled, and the suite still prints a pass. The same file must also be registered in four places in `App.xcodeproj/project.pbxproj` for the real app build. Both steps are documented in [DEVELOPMENT.md](DEVELOPMENT.md) because missing either one can produce a green-locally, red-in-CI commit.
@@ -135,4 +133,4 @@ The architecture does not try to be a trading platform:
 - no order placement, no brokerage connection;
 - no multi-currency FX, no options, no short selling;
 - no server, no account system, no cloud sync;
-- no client-side framework migration: the web engine is frozen, not extended.
+- no third-party runtime dependencies: every UI component, parser and networking layer uses Apple system frameworks.

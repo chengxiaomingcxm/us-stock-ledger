@@ -8,6 +8,8 @@ struct TradesView: View {
     @State private var query = ""
     @State private var from = ""
     @State private var to = ""
+    @State private var showDateFilter = false
+    @State private var showSummary = false
     @State private var editing: Trade?
     @State private var failure: String?
 
@@ -19,6 +21,13 @@ struct TradesView: View {
     /// 有任何筛选条件时为真；表头计数与「清除筛选」按钮共用，避免两处条件各写一遍。
     private var hasFilter: Bool { !from.isEmpty || !to.isEmpty || side != nil || !query.isEmpty }
 
+    private var dateRangeSummary: String {
+        if from.isEmpty && to.isEmpty { return L10n.tr("不限") }
+        if !from.isEmpty && !to.isEmpty { return "\(from) – \(to)" }
+        if !from.isEmpty { return "\(from) –" }
+        return "– \(to)"
+    }
+
     var body: some View {
         let result = self.result
         return List {
@@ -29,33 +38,50 @@ struct TradesView: View {
                     Text(L10n.tr("卖出")).tag(TradeSide?.some(.sell))
                 }
                 .pickerStyle(.segmented)
-            }
 
-            Section(L10n.tr("日期区间（美东）")) {
-                DateField(title: L10n.tr("起始日期"), value: $from)
-                DateField(title: L10n.tr("结束日期"), value: $to)
-                // 区间写反时结果必然是空列表，不提示会被误读成「筛选坏了」。
-                if !from.isEmpty, !to.isEmpty, from > to {
-                    Text(L10n.tr("起始日期晚于结束日期，请调整。"))
-                        .font(.caption).foregroundStyle(.secondary)
+                DisclosureGroup(isExpanded: $showDateFilter) {
+                    DateField(title: L10n.tr("起始日期"), value: $from)
+                    DateField(title: L10n.tr("结束日期"), value: $to)
+                    // 区间写反时结果必然是空列表，不提示会被误读成「筛选坏了」。
+                    if !from.isEmpty, !to.isEmpty, from > to {
+                        Text(L10n.tr("起始日期晚于结束日期，请调整。"))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                } label: {
+                    HStack {
+                        Text(L10n.tr("日期区间（美东）"))
+                        Spacer()
+                        Text(dateRangeSummary)
+                            .font(.footnote)
+                            .foregroundStyle(from.isEmpty && to.isEmpty ? .secondary : .primary)
+                            .monospacedDigit()
+                    }
                 }
+
+                DisclosureGroup(isExpanded: $showSummary) {
+                    let summary = result
+                    // 口径（产品定义）：金额是 Σ(股数 × 成交价)，不含手续费；手续费单独一行，不重复计入金额。
+                    LabeledContent(L10n.tr("范围内"), value: "\(summary.list.count) \(L10n.tr("笔"))")
+                    LabeledContent(L10n.tr("买入"), value: "\(summary.buyCount) \(L10n.tr("笔"))")
+                    LabeledContent(L10n.tr("卖出"), value: "\(summary.sellCount) \(L10n.tr("笔"))")
+                    LabeledContent(L10n.tr("买入金额"), value: Fmt.money(summary.buyAmount))
+                    LabeledContent(L10n.tr("卖出金额"), value: Fmt.money(summary.sellAmount))
+                    LabeledContent(L10n.tr("手续费合计"), value: Fmt.money(summary.fees))
+                    ProfitRow(label: L10n.tr("已实现收益"), value: summary.hasRealized ? summary.realized : nil)
+                } label: {
+                    HStack {
+                        Text(L10n.tr("汇总详情"))
+                        Spacer()
+                        Text("\(result.list.count) \(L10n.tr("笔"))")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                }
+
                 if hasFilter {
                     Button(L10n.tr("清除筛选")) { side = nil; from = ""; to = ""; query = "" }
                 }
-            }
-
-            Section {
-                let summary = result
-                // 口径（产品定义）：金额是 Σ(股数 × 成交价)，不含手续费；手续费单独一行，不重复计入金额。
-                LabeledContent(L10n.tr("范围内"), value: "\(summary.list.count) \(L10n.tr("笔"))")
-                LabeledContent(L10n.tr("买入"), value: "\(summary.buyCount) \(L10n.tr("笔"))")
-                LabeledContent(L10n.tr("卖出"), value: "\(summary.sellCount) \(L10n.tr("笔"))")
-                LabeledContent(L10n.tr("买入金额"), value: Fmt.money(summary.buyAmount))
-                LabeledContent(L10n.tr("卖出金额"), value: Fmt.money(summary.sellAmount))
-                LabeledContent(L10n.tr("手续费合计"), value: Fmt.money(summary.fees))
-                ProfitRow(label: L10n.tr("已实现收益"), value: summary.hasRealized ? summary.realized : nil)
-            } header: {
-                Text(L10n.tr("汇总"))
             }
 
             // 表头必须反映「下面列的是什么」：有筛选时用过滤后的计数，
@@ -157,12 +183,15 @@ struct DateField: View {
         HStack {
             Text(title)
             Spacer()
-            DatePicker("", selection: Binding(
-                get: { DateFormatter.ledgerDate.date(from: value) ?? Date() },
-                set: { value = DateFormatter.ledgerDate.string(from: $0) }
-            ), in: ...Date(), displayedComponents: .date)
-            .labelsHidden()
-            if !value.isEmpty {
+            if value.isEmpty {
+                Button(L10n.tr("不限")) { value = Fmt.today }
+                    .foregroundStyle(.secondary)
+            } else {
+                DatePicker("", selection: Binding(
+                    get: { DateFormatter.ledgerDate.date(from: value) ?? Date() },
+                    set: { value = DateFormatter.ledgerDate.string(from: $0) }
+                ), in: ...Date(), displayedComponents: .date)
+                .labelsHidden()
                 Button { value = "" } label: { Image(systemName: "xmark.circle.fill") }
                     .buttonStyle(.plain).foregroundStyle(.tertiary)
                     .accessibilityLabel(L10n.tr("清除 {}", title))

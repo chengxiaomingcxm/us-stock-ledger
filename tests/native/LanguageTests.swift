@@ -63,7 +63,10 @@ enum LanguageTests {
         let english = L10n.tr("{}：{}", "AAPL", "缺少当日报价")
         NativeTests.check(english.hasPrefix("AAPL"), "英文模式保留参数内容：\(english)")
         NativeTests.check(!english.contains("{}"), "英文模式不得留下未替换的占位符：\(english)")
+        NativeTests.check(L10n.tr("第 {} 列 · {}", "1", "Date") == "Col 1 · Date", "英文列标题不含重复 columns")
         NativeTests.check(L10n.tr("这条文案没有收录") == "这条文案没有收录", "漏译时回退中文原文而不是空串")
+        L10n.current = .zhHans
+        NativeTests.check(L10n.tr("第 {} 列 · {}", "1", "Date") == "第 1 列 · Date", "中文列标题按占位符替换")
     }
 
     // MARK: - 空值占位符
@@ -73,6 +76,8 @@ enum LanguageTests {
         NativeTests.check(Fmt.money(nil) == "—", "空金额显示占位符而不是 $0.00")
         NativeTests.check(Fmt.signedMoney(nil) == "—", "空带符号金额显示占位符")
         NativeTests.check(Fmt.percent(nil) == "—", "空百分比显示占位符")
+        NativeTests.check(Fmt.sharePercent(nil) == "—", "空仓位占比显示占位符")
+        NativeTests.check(Fmt.sharePercent(Decimal(string: "0.248")!) == "24.8%", "仓位占比不带正号且保留一位小数")
         NativeTests.check(Fmt.signedMoney(Decimal(string: "1234.5")!) == "+$1,234.50", "正数带 + 号")
         NativeTests.check(Fmt.signedMoney(Decimal(string: "-1234.5")!) == "−$1,234.50", "负数用减号（U+2212）")
         NativeTests.check(Fmt.signedMoney(0) == "$0.00", "零不带符号")

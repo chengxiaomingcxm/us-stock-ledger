@@ -48,6 +48,7 @@ struct NativeTests {
     @MainActor
     static func main() async throws {
         dividendGroups()
+        holdingsSortAndAllocation()
         quoteHistoryGap()
         // 测试期间不得写真实的 Documents：诊断日志统一重定向到临时文件。
         Diagnostics.fileURLOverride = FileManager.default.temporaryDirectory
@@ -310,6 +311,59 @@ struct NativeTests {
         check(groups.map(\.symbol) == ["", "PG"], "dividends group by normalized ticker and retain unlinked records")
         check(groups[1].records.count == 2 && groups[1].records[1].tax == 0.3,
               "dividend group preserves records and known tax")
+    }
+
+    /// 持仓排序、仓位占比与分布切片：总市值缺失时不臆造 0%，超 5 只合并为「其他」。
+    private static func holdingsSortAndAllocation() {
+        var ledger = Ledger()
+        let items: [(String, Decimal, Decimal, Decimal)] = [
+            // symbol, qty, buyPrice, quotePrice -> value / unrealized / return%
+            ("AAA", 10, 100, 120), // value 1200, +200, +20%
+            ("BBB", 10, 100, 300), // value 3000, +2000, +200%
+            ("CCC", 20, 100, 150), // value 3000, +1000, +50%
+            ("DDD", 10, 100, 80),  // value 800,  -200, -20%
+            ("EEE", 5, 100, 100),  // value 500,  0,    0%
+            ("FFF", 15, 100, 100), // value 1500, 0,    0%
+        ]
+        for (i, item) in items.enumerated() {
+            ledger.trades.append(Trade(sequence: i, symbol: item.0, side: .buy, date: "2026-01-05",
+                                       quantity: item.1, price: item.2, fee: 0))
+            ledger.quotes.append(Quote(symbol: item.0, price: item.3, date: "2026-01-10"))
+        }
+        let summary = Engine.summary(ledger)
+        // total value = 1200 + 3000 + 3000 + 800 + 500 + 1500 = 10000
+        let bbb = summary.open.first { $0.symbol == "BBB" }!
+        check(Engine.positionWeight(bbb, in: summary) == Decimal(string: "0.3"), "BBB 占比 30%")
+
+        let byValue = Engine.sortedPositions(summary.open, by: .valueDesc).map(\.symbol)
+        check(byValue == ["BBB", "CCC", "FFF", "AAA", "DDD", "EEE"], "按市值降序并按代码打破平手：\(byValue)")
+
+        let byUnrealized = Engine.sortedPositions(summary.open, by: .unrealizedDesc).map(\.symbol)
+        check(byUnrealized == ["BBB", "CCC", "AAA", "EEE", "FFF", "DDD"], "按浮动收益降序：\(byUnrealized)")
+
+        let byRate = Engine.sortedPositions(summary.open, by: .returnPercentDesc).map(\.symbol)
+        check(byRate == ["BBB", "CCC", "AAA", "EEE", "FFF", "DDD"], "按收益率降序：\(byRate)")
+
+        let bySymbol = Engine.sortedPositions(summary.open, by: .symbolAsc).map(\.symbol)
+        check(bySymbol == ["AAA", "BBB", "CCC", "DDD", "EEE", "FFF"], "按代码升序：\(bySymbol)")
+
+        let slices = Engine.allocationSlices(summary, maxItems: 5)
+        check(slices.count == 5, "超 5 只持仓时合并尾部为「其他」")
+        check(slices.prefix(4).map(\.symbol) == ["BBB", "CCC", "FFF", "AAA"], "前 4 项按市值降序")
+        check(slices[4].isOther && slices[4].value == 1300 && slices[4].weight == Decimal(string: "0.13"),
+              "尾部 2 只合并为 13% 的其他项")
+        let weightSum = slices.reduce(Decimal(0)) { $0 + $1.weight }
+        check(weightSum == 1, "分布切片占比之和等于 1")
+
+        // 任一持仓缺报价时，占比与分布切片必须返回空/nil，且缺价标的重排到末尾。
+        var partial = ledger
+        partial.quotes.removeAll { $0.symbol == "BBB" }
+        let partialSummary = Engine.summary(partial)
+        let aaa = partialSummary.open.first { $0.symbol == "AAA" }!
+        check(Engine.positionWeight(aaa, in: partialSummary) == nil, "缺报价时仓位占比返回 nil 而非伪造比例")
+        check(Engine.allocationSlices(partialSummary).isEmpty, "缺报价时不渲染残缺分布条")
+        check(Engine.sortedPositions(partialSummary.open, by: .valueDesc).last?.symbol == "BBB",
+              "缺报价标的在按市值排序时排在末尾")
     }
 
     /// Yahoo 某天 close=null 时，只接受 Nasdaq 同日的明确收盘价，不猜盘中价。
