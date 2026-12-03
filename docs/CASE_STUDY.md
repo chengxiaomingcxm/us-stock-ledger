@@ -128,7 +128,7 @@ Three layers, each catching a different class of mistake:
 
 | Layer | Size | Catches |
 | --- | --- | --- |
-| Native Swift suites | 460+ fixed assertions | The real Swift engine against golden ledgers, safety and recovery paths, diagnostics, Demo Mode, CSV & HSBC import, market data, localization, position weights/sorting, error paths, plus a 25,000-close load test |
+| Native Swift suites | 623 assertions | The real Swift engine against golden ledgers, safety and recovery paths, diagnostics, Demo Mode, CSV & HSBC import, market data, localization, position weights/sorting, error paths, plus a 25,000-close load test |
 | Simulator renders | 8 screens + calendar | Screens that render nothing, empty state shown as if it were data, regressions in the render harness |
 | Release & IPA checks | `verify-ipa.py` + manifest tests | `Info.plist` validity, ARM64 Mach-O integrity, `PrivacyInfo.xcprivacy` presence, and pure-native packaging (no web/Capacitor residue) |
 
@@ -150,7 +150,7 @@ Financial data is treated as data that never leaves the device:
 A shipping-quality iOS application, built and maintained by one developer:
 
 - Pure native SwiftUI app for iOS 16+ with zero third-party dependencies, 18 Swift source files in `StockLedger/`, a pure calculation engine, validated mutations, atomic local persistence and Keychain-backed secrets.
-- Three independent verification layers: 460+ fixed native Swift assertions, simulator render guards across 8 screens + calendar, and automated IPA/manifest validation.
+- Three independent verification layers: 623 native Swift assertions, simulator render guards across 8 screens + calendar, and automated IPA/manifest validation.
 - Two CI workflows: fast validation on `ubuntu-latest` for every push and pull request, and a `macos-26` pipeline that runs the native suites, renders the calendar and all README screenshots, and builds a verified unsigned ARM64 IPA.
 - A release pipeline that verifies the IPA against a manifest and publishes it with a checksum.
 - Documentation that lets a stranger understand the product, the architecture and the limitations in a few minutes.

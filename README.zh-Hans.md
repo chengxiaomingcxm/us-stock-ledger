@@ -33,28 +33,29 @@ https://github.com/user-attachments/assets/74133eae-a0a3-4f36-99aa-370a8caa8923
 落到界面上就是：
 
 - 美元美股、ETF 的买卖、手续费和备注。
-- 持仓：平均成本、已实现与浮动收益、当前市值、报价来源与新旧。
+- 持仓：平均成本、已实现与浮动收益、当前市值、**持仓分布条、单只仓位占比、多维度排序**（按市值 / 浮动收益 / 收益率 / 代码）、报价来源与新旧。
 - 今日盈亏：上一收盘 + 当前价格 + 当日买卖和手续费；缺行情显示「待补全」，不以零代替。
-- 现金账本：期初余额、入金、出金、手动分红（含税费）和账户费用。
-- 每日收益日历和累计收益曲线（每周刻度 + 零轴）。
+- 交易记录：买卖筛选、搜索与可折叠的日期区间和汇总详情，首屏直接展示最近成交。
+- 现金账本：期初余额、入金、出金、按股票分组的分红记录（含税费）和账户费用。
+- 每日收益日历（支持金额 / 百分比切换）和累计收益曲线（每周刻度 + 零轴）。
 - 历史收盘配置后优先使用 Tiingo，并由 Yahoo、Nasdaq 兜底；也可选用 Tiingo IEX 参考报价计算当前持仓市值。
 - 导入带预览确认：券商交易/资金 CSV 和汇丰投资结单 PDF（PDFKit）。
 - 本地 JSON 备份与恢复；超过 30 天未备份有提醒。
-- 深/浅色、红涨绿跌／绿涨红跌、动态字体和 VoiceOver。
+- 深/浅色、红涨绿跌／绿涨红跌、系统语言自适应桌面应用名（`持仓账本` / `Stock Ledger`）、动态字体和 VoiceOver。
 - **设置**：显示（语言、外观、涨跌颜色）、行情数据（行情来源）、数据（导入与导出、备份与恢复、账本信息）、支持（示例、帮助、关于）——首页只做分类与入口。
-- **示例模式（Demo Mode）**：一套完整示例账本，随时可以退出，绝不碰你自己的数据。
+- **示例模式与首次引导**：空账本欢迎页或设置页一键载入完整示例账本，随时可以退出，绝不碰你自己的数据。
 
 ## 截图
 
-六屏，全部用内置示例账本在 iPhone 模拟器上真实渲染（英文界面）：
+八屏，全部用内置示例账本在 iPhone 模拟器上真实渲染（英文界面）：
 
-| 持仓首页 | 收益与现金 | 每日收益日历 |
-| --- | --- | --- |
-| ![持仓](docs/screenshots/holdings.png) | ![收益](docs/screenshots/returns.png) | ![日历](docs/screenshots/calendar.png) |
+| 持仓首页与持仓分布 | 交易记录 | 收益与现金 | 现金分红 |
+| --- | --- | --- | --- |
+| ![持仓](docs/screenshots/holdings.png) | ![交易](docs/screenshots/trades.png) | ![收益](docs/screenshots/returns.png) | ![分红](docs/screenshots/dividends.png) |
 
-| 交易 | 券商 CSV 导入 | 设置 |
-| --- | --- | --- |
-| ![交易](docs/screenshots/trades.png) | ![导入](docs/screenshots/import.png) | ![设置](docs/screenshots/settings.png) |
+| 每日收益日历（金额） | 每日收益日历（百分比） | 券商 CSV 导入 | 设置 |
+| --- | --- | --- | --- |
+| ![日历金额](docs/screenshots/calendar.png) | ![日历百分比](docs/screenshots/calendar-percent.png) | ![导入](docs/screenshots/import.png) | ![设置](docs/screenshots/settings.png) |
 
 ## 示例模式
 
@@ -128,7 +129,7 @@ releases/                  各版本发布说明与清单
 | 存储 | `Documents` 本地 JSON（`ledger-v2.json`）；API Key 存 iOS 钥匙串 |
 | 结单 | PDFKit（汇丰投资结单）与自写 CSV 解析器 |
 | 网络 | `URLSession` 调 Tiingo、Yahoo Finance、Nasdaq、Finnhub 或自定义 HTTPS 接口 |
-| 测试 | Swift 原生套件（452 条固定断言，另有运行时心跳断言）、iOS 模拟器界面与日历渲染检查 |
+| 测试 | Swift 原生套件（623 条断言）、iOS 模拟器 8 屏界面与日历渲染检查 |
 | CI | GitHub Actions：`checks` 跑 `ubuntu-latest`，原生测试、模拟器渲染与未签名 IPA 构建跑 `macos-26` |
 | 工具链 | Xcode / `swiftc`、Python 3（IPA 与发布清单校验） |
 
@@ -137,7 +138,7 @@ releases/                  各版本发布说明与清单
 原生测试套件与模拟器渲染在 macOS 上运行（并在 GitHub Actions `macos-26` 上自动执行）：
 
 ```sh
-bash scripts/test-native.sh              # macOS —— Swift 原生套件，452 条固定断言
+bash scripts/test-native.sh              # macOS —— Swift 原生套件，623 条断言
 bash scripts/test-calendar-rendering.sh  # macOS —— 模拟器日历渲染校验
 bash scripts/test-screenshots.sh         # macOS —— 模拟器截图渲染校验
 python3 releases/test_publish_release.py # 跨平台 —— 发布清单校验
@@ -145,8 +146,8 @@ python3 releases/test_publish_release.py # 跨平台 —— 发布清单校验
 
 | 套件 | 锁住什么 |
 | --- | --- |
-| Swift 原生（452 条固定断言） | Swift 引擎对 golden 账本、安全与恢复路径、诊断、示例模式、CSV / 汇丰结单导入、错误路径，外加 25,000 收盘价 / 4,000 交易日 / 1,000 笔交易的负载测试 |
-| 模拟器渲染 | 日历屏与六张 README 截图必须真的渲染出示例数据；空白或空态截图直接判失败 |
+| Swift 原生（623 条断言） | Swift 引擎对 golden 账本、安全与恢复路径、诊断、示例模式、CSV / 汇丰结单导入、多语言占位符、持仓排序与占比、错误路径，外加 25,000 收盘价 / 4,000 交易日 / 1,000 笔交易的负载测试 |
+| 模拟器渲染 | 日历屏与八张 README 截图必须真的渲染出示例数据；空白或空态截图直接判失败 |
 | 发布与 IPA 校验 | 校验 `Info.plist`、发布清单，以及通过 `scripts/verify-ipa.py` 校验未签名 ARM64 IPA 结构 |
 
 `.github/workflows/build-ios.yml` 在 `macos-26` 上跑 Swift 原生套件、模拟器日历与截图渲染、构建未签名 IPA 并验证产物结构；`.github/workflows/checks.yml` 在 `ubuntu-latest` 上跑轻量级配置与清单校验。iOS 只能在 macOS runner 上构建，而且产物是**未签名**的 —— 要装到真机仍需你自己的签名身份。
@@ -233,12 +234,14 @@ macOS 构建脚本与发布流程写在 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.m
 - [x] 备份与恢复
 - [x] 自动化测试（Swift 原生套件、模拟器渲染校验、IPA 包体检查）与 CI
 
-**近期完成（v1.2）**
+**近期完成（v1.2+）**
 
 - [x] 纯原生 Xcode 工程迁移（零第三方依赖）
-- [x] 示例模式
-- [x] 截图展示与演示视频
-- [x] 架构 / 开发 / 案例文档
+- [x] 持仓分布条、单只仓位占比与多维度持仓排序
+- [x] 交易页折叠筛选与汇总、空账本首次引导体验
+- [x] 应用桌面名称本地化（`InfoPlist.strings`）与 CSV 列标题译文修复
+- [x] 示例模式、最新 8 屏截图展示与演示视频
+- [x] 与代码同步的架构 / 开发 / 案例文档
 
 **将来 / 可选**
 

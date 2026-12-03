@@ -33,28 +33,29 @@ Broker apps answer "what do I hold?". This one answers the questions an individu
 What that means in the app:
 
 - US stocks and ETFs in USD, with fees and notes.
-- Holdings: average cost, realized and unrealized return, current value, quote source and quote age.
+- Holdings: average cost, realized and unrealized return, current value, **portfolio mix bar, per-position weight, multi-mode sorting** (by value, P&L, return % or symbol), quote source and quote age.
 - Today's P&L: previous close + current price + today's trades and fees. Shows "waiting for data" instead of a fake zero when a quote is missing.
-- Cash ledger: opening balance, deposits, withdrawals, manual dividends (with tax) and account fees.
-- Daily-return calendar and cumulative-return curve (weekly axis marks and a zero line).
+- Trades: side filter, search, and collapsible date range & summary details so recent fills stay front and center.
+- Cash ledger: opening balance, deposits, withdrawals, grouped cash dividends (with tax) and account fees.
+- Daily-return calendar (amount / percentage toggle) and cumulative-return curve (weekly axis marks and a zero line).
 - Historical closes prefer Tiingo when configured, with Yahoo and Nasdaq fallbacks; optional Tiingo IEX reference quotes can also value current holdings.
 - Statement import with preview and confirmation: broker trade/cash CSVs and HSBC investment-statement PDFs (PDFKit).
 - Backup and restore as a local JSON file, with an export reminder after 30 days.
-- Light/dark mode, "green up / red up" color schemes, Dynamic Type and VoiceOver support.
+- Light/dark mode, "green up / red up" color schemes, localized app display name (`Stock Ledger` / `持仓账本`), Dynamic Type and VoiceOver support.
 - **Settings**: Display (language, appearance, gain color), Market data (quotes), Data (import & export, backup & restore, ledger info) and Support (demo, help, about) — the home page holds categories and entry points only.
-- **Demo Mode**: a complete sample ledger you can explore, and leave again at any time — it never touches your own data.
+- **Demo Mode & First-Run Onboarding**: an isolated sample ledger you can launch from the welcome screen or Settings and exit at any time — it never touches your own data.
 
 ## Screenshots
 
-Six screens, rendered on an iPhone simulator from the built-in demo ledger (English UI):
+Eight screens, rendered on an iPhone simulator from the built-in demo ledger (English UI):
 
-| Dashboard (Holdings) | Returns & cash | Daily-return calendar |
-| --- | --- | --- |
-| ![Holdings](docs/screenshots/holdings.png) | ![Returns](docs/screenshots/returns.png) | ![Calendar](docs/screenshots/calendar.png) |
+| Holdings & Portfolio Mix | Trades | Returns & Cash | Cash Dividends |
+| --- | --- | --- | --- |
+| ![Holdings](docs/screenshots/holdings.png) | ![Trades](docs/screenshots/trades.png) | ![Returns](docs/screenshots/returns.png) | ![Dividends](docs/screenshots/dividends.png) |
 
-| Trades | Broker CSV import | Settings |
-| --- | --- | --- |
-| ![Trades](docs/screenshots/trades.png) | ![Import](docs/screenshots/import.png) | ![Settings](docs/screenshots/settings.png) |
+| Calendar (Amount) | Calendar (Percentage) | Broker CSV Import | Settings |
+| --- | --- | --- | --- |
+| ![Calendar](docs/screenshots/calendar.png) | ![Calendar Percent](docs/screenshots/calendar-percent.png) | ![Import](docs/screenshots/import.png) | ![Settings](docs/screenshots/settings.png) |
 
 ## Demo
 
@@ -128,7 +129,7 @@ releases/                  per-version release notes and manifests
 | Storage | Local JSON in `Documents` (`ledger-v2.json`); API keys in the iOS Keychain |
 | Statements | PDFKit (HSBC investment statement) and a custom CSV parser |
 | Networking | `URLSession` against Tiingo, Yahoo Finance, Nasdaq, Finnhub, or a custom HTTPS endpoint |
-| Tests | Native Swift suites (452 fixed assertions, plus runtime heartbeat assertions), iOS Simulator UI & calendar render checks |
+| Tests | Native Swift suites (623 assertions), iOS Simulator 8-screen UI & calendar render checks |
 | CI | GitHub Actions: `checks` on `ubuntu-latest`, native test + simulator render + unsigned IPA build on `macos-26` |
 | Tooling | Xcode / `swiftc`, Python 3 (IPA & release manifest verification) |
 
@@ -137,7 +138,7 @@ releases/                  per-version release notes and manifests
 Native suites and simulator checks run on macOS (and automatically in CI on `macos-26`):
 
 ```sh
-bash scripts/test-native.sh              # macOS — native Swift suites, 452 fixed assertions
+bash scripts/test-native.sh              # macOS — native Swift suites, 623 assertions
 bash scripts/test-calendar-rendering.sh  # macOS — simulator calendar render verification
 bash scripts/test-screenshots.sh         # macOS — simulator screenshot render verification
 python3 releases/test_publish_release.py # cross-platform — release manifest validation
@@ -145,8 +146,8 @@ python3 releases/test_publish_release.py # cross-platform — release manifest v
 
 | Suite | What it locks down |
 | --- | --- |
-| Native Swift (452 fixed assertions) | The Swift engine against golden ledgers, safety and recovery paths, diagnostics, Demo Mode, CSV/HSBC import, error paths — plus a 25,000-close / 4,000-session / 1,000-trade load test |
-| Simulator renders | The calendar screen and all six README screenshots must actually render demo data; a blank or empty-state PNG fails the run |
+| Native Swift (623 assertions) | The Swift engine against golden ledgers, safety and recovery paths, diagnostics, Demo Mode, CSV/HSBC import, localization, position weights/sorting, error paths — plus a 25,000-close / 4,000-session / 1,000-trade load test |
+| Simulator renders | The calendar screen and all eight README screenshots must actually render demo data; a blank or empty-state PNG fails the run |
 | Release & IPA checks | Validates `Info.plist`, release manifests, and unsigned ARM64 IPA integrity via `scripts/verify-ipa.py` |
 
 `.github/workflows/build-ios.yml` runs the native Swift suites, simulator calendar and screenshot renders, builds the unsigned IPA on `macos-26`, and verifies the IPA structure. `.github/workflows/checks.yml` runs lightweight manifest and plist checks on `ubuntu-latest`. The iOS app can only be built on macOS runners, and the artifact is **unsigned** — installing it on a device still needs your own signing identity.
@@ -233,12 +234,14 @@ None of these are bugs — they are the current scope.
 - [x] Backup and restore
 - [x] Automated testing (native Swift suites, simulator render checks, IPA verification) and CI
 
-**Recent Enhancements (v1.2)**
+**Recent Enhancements (v1.2+)**
 
 - [x] Pure native Xcode project migration (zero third-party dependencies)
-- [x] Demo Mode
-- [x] Screenshot showcase & demo video
-- [x] Architecture, development and case-study documentation
+- [x] Portfolio mix bar, per-position weight & multi-mode holdings sorting
+- [x] Collapsible trade filters & summary with focused first-run onboarding
+- [x] Localized app display name (`InfoPlist.strings`) & CSV column label fix
+- [x] Demo Mode, refreshed 8-screen showcase & demo video
+- [x] Synced architecture, development and case-study documentation
 
 **Future / optional**
 

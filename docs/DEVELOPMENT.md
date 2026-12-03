@@ -30,13 +30,13 @@ git config core.hooksPath scripts/hooks
 ## Run Tests
 
 ```sh
-bash scripts/test-native.sh              # macOS — native Swift suites (452 fixed assertions)
+bash scripts/test-native.sh              # macOS — native Swift suites (623 assertions)
 bash scripts/test-calendar-rendering.sh  # macOS — renders the calendar on a simulator
 bash scripts/test-screenshots.sh         # macOS — renders all README screenshots
 python3 releases/test_publish_release.py # cross-platform — release manifest check
 ```
 
-The native number is quoted as **fixed assertions**. The harness prints `PASS: N assertions; … main actor heartbeats: K`, and `N` includes one assertion per heartbeat of the 25,000-close reload loop, so `N` moves with machine speed.
+The harness prints `PASS: N assertions; … main actor heartbeats: K` (currently `623 assertions` across all native suites, with main-actor responsiveness checked during the 25,000-close reload loop).
 
 `test-native.sh` compiles `tests/native/*.swift` together with the app sources through `swiftc`. It uses an **explicit file list**, and the native Swift test files live outside the Xcode project, so:
 
