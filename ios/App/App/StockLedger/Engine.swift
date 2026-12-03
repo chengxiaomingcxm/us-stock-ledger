@@ -688,10 +688,10 @@ enum Engine {
         case .unrealizedDesc:
             return positions.sorted { desc($0.unrealized, $1.unrealized, $0.symbol, $1.symbol) }
         case .returnPercentDesc:
-            return positions.sorted {
-                let leftRate: Decimal? = $0.cost > 0 ? $0.unrealized.map { $0 / $0.cost } : nil
-                let rightRate: Decimal? = $1.cost > 0 ? $1.unrealized.map { $0 / $1.cost } : nil
-                return desc(leftRate, rightRate, $0.symbol, $1.symbol)
+            return positions.sorted { lhs, rhs in
+                let leftRate: Decimal? = lhs.cost > 0 ? lhs.unrealized.map { $0 / lhs.cost } : nil
+                let rightRate: Decimal? = rhs.cost > 0 ? rhs.unrealized.map { $0 / rhs.cost } : nil
+                return desc(leftRate, rightRate, lhs.symbol, rhs.symbol)
             }
         }
     }
