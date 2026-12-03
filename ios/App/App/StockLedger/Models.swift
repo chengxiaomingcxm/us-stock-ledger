@@ -239,42 +239,58 @@ enum Fmt {
         return money(value)
     }
 
-    static func quantity(_ value: Decimal) -> String {
+    private static let quantityFormatter: NumberFormatter = {
         let f = NumberFormatter()
         f.minimumFractionDigits = 0
         f.maximumFractionDigits = 8
         f.locale = Locale(identifier: "en_US")
-        return f.string(from: value as NSDecimalNumber) ?? "0"
-    }
+        return f
+    }()
 
-    /// 不带货币符号，用于表单回填。
-    static func moneyPlain(_ value: Decimal) -> String {
+    private static let moneyPlainFormatter: NumberFormatter = {
         let f = NumberFormatter()
         f.numberStyle = .decimal
         f.minimumFractionDigits = 0
         f.maximumFractionDigits = 8
         f.locale = Locale(identifier: "en_US")
-        return f.string(from: value as NSDecimalNumber) ?? "0"
-    }
+        return f
+    }()
 
-    static func percent(_ value: Decimal?) -> String {
-        guard let value else { return "—" }
+    private static let percentFormatter: NumberFormatter = {
         let f = NumberFormatter()
         f.minimumFractionDigits = 2
         f.maximumFractionDigits = 2
         f.locale = Locale(identifier: "en_US")
-        let text = f.string(from: (value * 100) as NSDecimalNumber) ?? "0.00"
+        return f
+    }()
+
+    private static let sharePercentFormatter: NumberFormatter = {
+        let f = NumberFormatter()
+        f.minimumFractionDigits = 1
+        f.maximumFractionDigits = 1
+        f.locale = Locale(identifier: "en_US")
+        return f
+    }()
+
+    static func quantity(_ value: Decimal) -> String {
+        quantityFormatter.string(from: value as NSDecimalNumber) ?? "0"
+    }
+
+    /// 不带货币符号，用于表单回填。
+    static func moneyPlain(_ value: Decimal) -> String {
+        moneyPlainFormatter.string(from: value as NSDecimalNumber) ?? "0"
+    }
+
+    static func percent(_ value: Decimal?) -> String {
+        guard let value else { return "—" }
+        let text = percentFormatter.string(from: (value * 100) as NSDecimalNumber) ?? "0.00"
         return (value > 0 ? "+" : value < 0 ? "−" : "") + (value < 0 ? text.replacingOccurrences(of: "-", with: "") : text) + "%"
     }
 
     /// 无符号百分比，用于仓位占比等非盈亏比例（如 `24.8%`）。
     static func sharePercent(_ value: Decimal?) -> String {
         guard let value else { return "—" }
-        let f = NumberFormatter()
-        f.minimumFractionDigits = 1
-        f.maximumFractionDigits = 1
-        f.locale = Locale(identifier: "en_US")
-        let text = f.string(from: (value * 100) as NSDecimalNumber) ?? "0.0"
+        let text = sharePercentFormatter.string(from: (value * 100) as NSDecimalNumber) ?? "0.0"
         return text + "%"
     }
 
